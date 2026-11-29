@@ -1,0 +1,18 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $ReelWindow: Adw.ApplicationWindow {
+  title: "Reel";
+  default-width: 360;
+  default-height: 200;
+
+  content: Adw.ToolbarView {
+    [top]
+    Adw.HeaderBar {}
+
+    content: Label label {
+      label: "Reel";
+      styles ["title-1"]
+    };
+  };
+}

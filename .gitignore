@@ -1,0 +1,9 @@
+# devenv
+.devenv
+.direnv
+
+# build
+build
+
+# node
+node_modules
