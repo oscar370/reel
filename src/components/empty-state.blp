@@ -1,0 +1,21 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $ReelEmtpyState: Adw.Bin {
+  child: Adw.StatusPage {
+    icon-name: "folder-open-symbolic";
+    title: _("No Media Open");
+    description: _("Open an image or video to start.");
+
+    child: Button {
+      label: _("Open File…");
+      halign: center;
+      action-name: "win.open";
+
+      styles [
+        "pill",
+        "suggested-action",
+      ]
+    };
+  };
+}
