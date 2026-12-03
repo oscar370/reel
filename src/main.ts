@@ -5,12 +5,31 @@ import { ReelWindow } from "./window.js";
 
 const app = new Adw.Application({
   applicationId: __APP_ID__,
-  flags: Gio.ApplicationFlags.FLAGS_NONE,
+  flags: Gio.ApplicationFlags.HANDLES_OPEN,
 });
 
+function getWindow(): ReelWindow {
+  const active = app.get_active_window();
+  if (active instanceof ReelWindow) return active;
+
+  const existing = app
+    .get_windows()
+    .find((w): w is ReelWindow => w instanceof ReelWindow);
+
+  return existing ?? new ReelWindow({ application: app });
+}
+
 app.connect("activate", () => {
-  const window =
-    app.get_active_window() ?? new ReelWindow({ application: app });
+  getWindow().present();
+});
+
+app.connect("open", (_app, files) => {
+  const window = getWindow();
+
+  for (const file of files) {
+    window.handleOpenFile(file);
+  }
+
   window.present();
 });
 
