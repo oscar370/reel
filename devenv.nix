@@ -7,7 +7,10 @@
 {
   # https://devenv.sh/languages/
   languages = {
-    javascript.enable = true;
+    javascript = {
+      enable = true;
+      npm.enable = true;
+    };
   };
 
   # https://devenv.sh/packages/
