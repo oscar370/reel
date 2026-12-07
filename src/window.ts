@@ -1,3 +1,4 @@
+import { gettext as _ } from "gettext";
 import Adw from "gi://Adw?version=1";
 import Gio from "gi://Gio";
 import GObject from "gi://GObject";
@@ -41,8 +42,8 @@ export class ReelWindow extends Adw.ApplicationWindow {
   }
 
   private async _setupFilters(): Promise<void> {
-    const imageFilter = new Gtk.FileFilter({ name: "images" });
-    const videoFilter = new Gtk.FileFilter({ name: "videos" });
+    const imageFilter = new Gtk.FileFilter({ name: _("Images") });
+    const videoFilter = new Gtk.FileFilter({ name: _("Videos") });
     const mimeTypes = await getSupportedImageMimeTypes(this._cancellable);
 
     imageFilter.add_mime_types(mimeTypes);
