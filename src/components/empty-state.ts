@@ -2,7 +2,7 @@ import Adw from "gi://Adw?version=1";
 import GObject from "gi://GObject?version=2.0";
 import template from "./empty-state.blp";
 
-export class EmptyState extends Adw.Bin {
+export class ReelEmptyState extends Adw.Bin {
   static {
     GObject.registerClass(
       {
