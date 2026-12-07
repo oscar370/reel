@@ -1,6 +1,8 @@
 import Adw from "gi://Adw?version=1";
 import Gio from "gi://Gio?version=2.0";
+import Gst from "gi://Gst?version=1.0";
 import "./lib/i18n.js";
+import "./lib/promisify.js";
 import { ReelWindow } from "./window.js";
 
 const app = new Adw.Application({
@@ -34,3 +36,5 @@ app.connect("open", (_app, files) => {
 });
 
 app.run([imports.system.programInvocationName].concat(ARGV));
+
+Gst.init([""]);
