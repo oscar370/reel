@@ -1,6 +1,6 @@
 import Adw from "gi://Adw?version=1";
 import Gio from "gi://Gio?version=2.0";
-
+import "./lib/i18n.js";
 import { ReelWindow } from "./window.js";
 
 const app = new Adw.Application({

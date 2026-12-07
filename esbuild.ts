@@ -36,6 +36,9 @@ const result = await build({
     __APP_ID__: JSON.stringify(
       argValue("--app-id") ?? "io.github.oscar370.Reel",
     ),
+    __LOCALEDIR__: JSON.stringify(
+      argValue("--localedir") ?? "/usr/share/locale",
+    ),
   },
   bundle: true,
   target: "firefox128",

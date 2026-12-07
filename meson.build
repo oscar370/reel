@@ -14,6 +14,9 @@ bindir = prefix / get_option('bindir')
 datadir = prefix / get_option('datadir')
 pkgdatadir = datadir / app_id
 
+localedir = prefix / get_option('localedir')
+i18n = import('i18n')
+
 # Install the npm packages. In a Flatpak build there is no network, and npm
 # installs from the cache that flatpak-builder filled from node-sources.json.
 # `npm ci` stops with an error if package-lock.json and package.json disagree,
@@ -43,10 +46,11 @@ custom_target(
 	output: 'main.js',
 	depfile: 'main.js.d',
 	command: [node, files('esbuild.ts'), '--entry', '@INPUT@', '--outfile', '@OUTPUT@',
-	          '--app-id', app_id, '--depfile', '@DEPFILE@'],
+	          '--app-id', app_id, '--depfile', '@DEPFILE@', '--localedir', localedir],
 	build_by_default: true,
 	install: true,
 	install_dir: pkgdatadir,
 )
 
 subdir('data')
+subdir('po')

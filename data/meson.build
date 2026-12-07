@@ -26,7 +26,6 @@ icon = configure_file(
 
 # The desktop entry and metainfo stay separate `.in` files so that gettext can
 # find their strings and translate them.
-i18n = import('i18n')
 
 desktop_in = configure_file(
 	input: 'app.desktop.in',

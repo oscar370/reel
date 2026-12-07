@@ -1,0 +1,1 @@
+i18n.gettext(app_id, preset: 'glib', args: ['--from-code=UTF-8', '--add-comments'])
