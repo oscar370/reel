@@ -1,17 +1,26 @@
 import Adw from "gi://Adw?version=1";
 import Gio from "gi://Gio";
-import GObject from "gi://GObject?version=2.0";
+import GObject from "gi://GObject";
+import Gtk from "gi://Gtk?version=4.0";
 import "./features/viewer/media-viewer.js";
-import { ReelMediaViewer } from "./features/viewer/media-viewer.js";
+import { notifyError } from "./lib/errors.js";
+import { getSupportedImageMimeTypes } from "./lib/glycin.js";
 import template from "./window.blp";
 
 export class ReelWindow extends Adw.ApplicationWindow {
+  declare private _header_open_button: Gtk.Button;
+  declare private _toast_overlay: Adw.ToastOverlay;
+  private _fileDialog: Gtk.FileDialog;
+  private _filters: Gio.ListStore;
+  private _cancellable: Gio.Cancellable;
+  private _filtersReady: Promise<void>;
+
   static {
     GObject.registerClass(
       {
         GTypeName: "ReelWindow",
         Template: new TextEncoder().encode(template),
-        InternalChildren: ["viewer"],
+        InternalChildren: ["header_open_button", "toast_overlay"],
       },
       this,
     );
@@ -19,11 +28,47 @@ export class ReelWindow extends Adw.ApplicationWindow {
 
   constructor(params?: Partial<Adw.ApplicationWindow.ConstructorProps>) {
     super(params);
+
+    this._cancellable = new Gio.Cancellable();
+    this._fileDialog = new Gtk.FileDialog();
+    this._filters = new Gio.ListStore({ item_type: Gtk.FileFilter });
+
+    this._filtersReady = this._setupFilters();
+
+    this._header_open_button.connect("clicked", () =>
+      this._handleFileDialogOpen(),
+    );
   }
 
-  declare private _viewer: ReelMediaViewer;
+  private async _setupFilters(): Promise<void> {
+    const imageFilter = new Gtk.FileFilter({ name: "images" });
+    const videoFilter = new Gtk.FileFilter({ name: "videos" });
+    const mimeTypes = await getSupportedImageMimeTypes(this._cancellable);
+
+    imageFilter.add_mime_types(mimeTypes);
+    videoFilter.add_mime_type("video/*");
+
+    this._filters.append(imageFilter);
+    this._filters.append(videoFilter);
+
+    this._fileDialog.filters = this._filters;
+  }
+
+  private async _handleFileDialogOpen() {
+    try {
+      await this._filtersReady;
+      const file = await this._fileDialog.open(this, null);
+      if (file) console.log(file.get_path());
+    } catch (error) {
+      notifyError(error, this);
+    }
+  }
 
   handleOpenFile(file: Gio.File) {
     console.log(file.get_path());
+  }
+
+  showToast(title: string) {
+    this._toast_overlay.add_toast(new Adw.Toast({ title, timeout: 5 }));
   }
 }
