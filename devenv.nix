@@ -15,10 +15,13 @@
 
   # https://devenv.sh/packages/
   packages = with pkgs; [
-    pkg-config
+    glib
     gtk4
     libadwaita
-    glib
+    libglycin
+    gst_all_1.gstreamer
+    pkg-config
+    gobject-introspection
     libseccomp
     lcms2
     fontconfig
