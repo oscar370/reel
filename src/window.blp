@@ -2,17 +2,43 @@ using Gtk 4.0;
 using Adw 1;
 
 template $ReelWindow: Adw.ApplicationWindow {
-  title: "Reel";
-  default-width: 360;
-  default-height: 200;
+  title: _("Reel");
+  default-width: 800;
+  default-height: 600;
 
   content: Adw.ToolbarView {
     [top]
-    Adw.HeaderBar {}
+    Adw.HeaderBar {
+      [start]
+      Button header_open_button {
+        icon-name: "document-open-symbolic";
+        tooltip-text: _("Open File…");
+      }
 
-    content: Label label {
-      label: "Reel";
-      styles ["title-1"]
+      title-widget: Adw.WindowTitle file_title {
+        title: _("Reel");
+      };
+
+      [end]
+      MenuButton {
+        primary: true;
+        icon-name: "open-menu-symbolic";
+        tooltip-text: _("Main Menu");
+        menu-model: primary_menu;
+      }
+    }
+
+    content: Adw.ToastOverlay toast_overlay {
+      child: $ReelMediaViewer viewer {};
     };
   };
+}
+
+menu primary_menu {
+  section {
+    item {
+      label: _("_About Reel");
+      action: "app.about";
+    }
+  }
 }
