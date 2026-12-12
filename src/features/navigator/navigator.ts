@@ -3,6 +3,7 @@ import Gio from "gi://Gio";
 import GLib from "gi://GLib";
 import { AppError } from "../../lib/errors.js";
 import { getSupportedImageMimeTypes } from "../../lib/glycin.js";
+import { sortByFilename } from "../../lib/sort.js";
 
 const ATTRIBUTES = [
   Gio.FILE_ATTRIBUTE_STANDARD_NAME,
@@ -15,7 +16,6 @@ const BATCH_SIZE = 100;
 type Sibling = {
   file: Gio.File;
   info: Gio.FileInfo;
-  sortKey: string;
 };
 
 export class FolderNotFoundError extends AppError {
@@ -78,7 +78,6 @@ export class FolderNavigator {
           siblings.push({
             file: parent.get_child(info.get_name()),
             info,
-            sortKey: GLib.utf8_collate_key_for_filename(info.get_name(), -1),
           });
         }
       } while (infos.length > 0);
@@ -86,14 +85,13 @@ export class FolderNavigator {
       enumerator.close(null);
     }
 
-    siblings.sort((a, b) =>
-      a.sortKey < b.sortKey ? -1 : a.sortKey > b.sortKey ? 1 : 0,
+    const sorted = sortByFilename(siblings, (sibling) =>
+      sibling.info.get_name(),
     );
 
-    this._siblings = siblings.map((sibling) => sibling.file);
+    this._siblings = sorted.map((sibling) => sibling.file);
     this._currentInfo =
-      siblings.find((sibling) => sibling.file.equal(this._current))?.info ??
-      null;
+      sorted.find((sibling) => sibling.file.equal(this._current))?.info ?? null;
   }
 }
 
