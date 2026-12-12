@@ -2,7 +2,7 @@ using Gtk 4.0;
 using Adw 1;
 
 template $ReelEmptyState: Adw.Bin {
-  child: Adw.StatusPage {
+  child: Adw.StatusPage status_page {
     icon-name: "folder-open-symbolic";
     title: _("No Media Open");
     description: _("Open an image or video to start.");
