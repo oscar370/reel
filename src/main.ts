@@ -28,13 +28,33 @@ app.connect("activate", () => {
 });
 
 app.connect("open", (_app, files) => {
-  const window = getWindow();
+  if (files.length === 0) return;
 
-  for (const file of files) {
-    window.handleOpenFile(file);
+  if (files.length === 1) {
+    const window = getWindow();
+    window.handleOpenFile(files[0]);
+    window.present();
+    return;
   }
 
-  window.present();
+  const empty = app
+    .get_windows()
+    .find(
+      (window): window is ReelWindow =>
+        window instanceof ReelWindow && window.isEmpty,
+    );
+
+  let reused = false;
+
+  for (const file of files) {
+    const window =
+      !reused && empty
+        ? ((reused = true), empty)
+        : new ReelWindow({ application: app });
+
+    window.handleOpenFile(file);
+    window.present();
+  }
 });
 
 app.run([imports.system.programInvocationName].concat(ARGV));

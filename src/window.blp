@@ -10,7 +10,8 @@ template $ReelWindow: Adw.ApplicationWindow {
     [top]
     Adw.HeaderBar {
       [start]
-      Button header_open_button {
+      Button {
+        action-name: "win.open";
         icon-name: "document-open-symbolic";
         tooltip-text: _("Open File…");
       }

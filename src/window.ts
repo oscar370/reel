@@ -12,7 +12,6 @@ import { getSupportedImageMimeTypes } from "./lib/glycin.js";
 import template from "./window.blp";
 
 export class ReelWindow extends Adw.ApplicationWindow {
-  declare private _header_open_button: Gtk.Button;
   declare private _toast_overlay: Adw.ToastOverlay;
   declare private _drop_target: Gtk.DropTarget;
   declare private _drop_revealer: Gtk.Revealer;
@@ -31,7 +30,6 @@ export class ReelWindow extends Adw.ApplicationWindow {
         GTypeName: "ReelWindow",
         Template: new TextEncoder().encode(template),
         InternalChildren: [
-          "header_open_button",
           "toast_overlay",
           "drop_target",
           "drop_revealer",
@@ -52,9 +50,17 @@ export class ReelWindow extends Adw.ApplicationWindow {
 
     this._filtersReady = this._setupFilters();
 
-    this._header_open_button.connect("clicked", () =>
-      this._handleFileDialogOpen(),
-    );
+    const openAction = Gio.SimpleAction.new("open", null);
+    openAction.connect("activate", () => void this._handleFileDialogOpen());
+    this.add_action(openAction);
+    this.get_application()?.set_accels_for_action("win.open", ["<Primary>o"]);
+
+    this.connect("close-request", () => {
+      this._navigator?.dispose();
+      this._navigator = null;
+
+      return false;
+    });
 
     this._drop_target.set_gtypes([Gdk.FileList.$gtype]);
 
@@ -65,31 +71,47 @@ export class ReelWindow extends Adw.ApplicationWindow {
     this._drop_target.connect("drop", (_target, value) => {
       const files = (value as Gdk.FileList | null)?.get_files() ?? [];
 
-      for (const file of files) this.handleOpenFile(file);
+      if (files.length === 1) void this.handleOpenFile(files[0]);
+      else if (files.length > 1) this.get_application()?.open(files, "");
 
       return files.length > 0;
     });
   }
 
+  get isEmpty(): boolean {
+    return this._navigator === null;
+  }
+
   private async _setupFilters(): Promise<void> {
-    const imageFilter = new Gtk.FileFilter({ name: _("Images") });
-    const videoFilter = new Gtk.FileFilter({ name: _("Videos") });
     const mimeTypes = await getSupportedImageMimeTypes(this._cancellable);
 
-    imageFilter.add_mime_types(mimeTypes);
-    videoFilter.add_mime_type("video/*");
+    const mediaFilter = new Gtk.FileFilter({ name: _("Images and Videos") });
+    mediaFilter.add_mime_types(mimeTypes);
+    mediaFilter.add_mime_type("video/*");
 
-    this._filters.append(imageFilter);
-    this._filters.append(videoFilter);
+    const allFilesFilter = new Gtk.FileFilter({ name: _("All Files") });
+    allFilesFilter.add_pattern("*");
+
+    this._filters.append(mediaFilter);
+    this._filters.append(allFilesFilter);
 
     this._fileDialog.filters = this._filters;
+    this._fileDialog.default_filter = mediaFilter;
   }
 
   private async _handleFileDialogOpen() {
     try {
       await this._filtersReady;
-      const file = await this._fileDialog.open(this, null);
-      if (file) await this.handleOpenFile(file);
+      const selection = await this._fileDialog.open_multiple(this, null);
+      const files: Gio.File[] = [];
+
+      for (let index = 0; index < selection.get_n_items(); index++) {
+        const item = selection.get_item(index);
+        if (item) files.push(item as Gio.File);
+      }
+
+      if (files.length === 1) await this.handleOpenFile(files[0]);
+      else if (files.length > 1) this.get_application()?.open(files, "");
     } catch (error) {
       notifyError(error, this);
     }
