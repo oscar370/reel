@@ -5,6 +5,8 @@ import "./lib/i18n.js";
 import "./lib/promisify.js";
 import { ReelWindow } from "./window.js";
 
+Gst.init([]);
+
 const app = new Adw.Application({
   applicationId: __APP_ID__,
   flags: Gio.ApplicationFlags.HANDLES_OPEN,
@@ -36,5 +38,3 @@ app.connect("open", (_app, files) => {
 });
 
 app.run([imports.system.programInvocationName].concat(ARGV));
-
-Gst.init([""]);
