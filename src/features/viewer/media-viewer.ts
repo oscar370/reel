@@ -118,10 +118,13 @@ export class ReelMediaViewer extends Gtk.Overlay {
     this._prunePages(targetUris, this._visibleUri);
 
     const page = this._ensurePage(file);
+    const loading = page.load(file);
+
+    this._loadNeighbours(target, uri);
     this._startSpinner(token);
 
     try {
-      await page.load(file);
+      await loading;
     } catch (error) {
       if (token !== this._loadToken) return;
 
@@ -136,6 +139,19 @@ export class ReelMediaViewer extends Gtk.Overlay {
     this._media_stack.set_visible_child(page);
     this._view_stack.set_visible_child_name("media");
     this._prunePages(targetUris, this._visibleUri);
+  }
+
+  private _loadNeighbours(target: Gio.File[], currentUri: string): void {
+    for (const entry of target) {
+      const uri = entry.get_uri();
+      if (uri === currentUri) continue;
+      if (!(this._navigator?.mimeOf(entry) ?? "").startsWith("image/")) continue;
+
+      const page = this._ensurePage(entry);
+      void page.load(entry).catch(() => {
+        if (this._pages.has(uri)) this._navigator?.remove(entry);
+      });
+    }
   }
 
   private _ensurePage(file: Gio.File): MediaPage {
