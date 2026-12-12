@@ -48,6 +48,16 @@
     cd "$DEVENV_ROOT"
     build
     meson install -C build
+
+    export XDG_DATA_DIRS="$DEVENV_ROOT/build/install/share:''${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+
+    if [ -d "$DEVENV_ROOT/build/install/share/glib-2.0/schemas" ]; then
+      export GSETTINGS_SCHEMA_DIR="$DEVENV_ROOT/build/install/share/glib-2.0/schemas''${GSETTINGS_SCHEMA_DIR:+:$GSETTINGS_SCHEMA_DIR}"
+    fi
+
+    # GApplication is single-instance: replace the previous development app.
+    pkill -f "$DEVENV_ROOT/build/install/share/io.github.oscar370.Reel/main.js" 2>/dev/null || true
+
     exec build/install/bin/io.github.oscar370.Reel "$@"
   '';
 
