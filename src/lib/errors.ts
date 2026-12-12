@@ -16,6 +16,12 @@ export class UnexpectedError extends AppError {
   }
 }
 
+export class FolderNotFoundError extends AppError {
+  constructor(options?: ErrorOptions) {
+    super(_("The folder could not be found"), options);
+  }
+}
+
 interface ToastTarget {
   showToast(message: string): void;
 }

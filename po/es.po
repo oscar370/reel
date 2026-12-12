@@ -15,7 +15,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/lib/errors.ts:19 src/lib/errors.ts:30
+#: src/lib/errors.ts:15
 msgid "An unexpected error occurred"
 msgstr "Se ha producido un error inesperado"
 
@@ -43,6 +43,6 @@ msgstr "Abrir archivo…"
 msgid "Drop to open"
 msgstr "Suelta para abrir"
 
-#: src/features/navigator/navigator.ts:23
+#: src/lib/errors.ts:21
 msgid "The folder could not be found"
 msgstr "No se encontró la carpeta"

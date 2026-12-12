@@ -1,7 +1,6 @@
-import { gettext as _ } from "gettext";
 import Gio from "gi://Gio";
 import GLib from "gi://GLib";
-import { AppError } from "../../lib/errors.js";
+import { FolderNotFoundError } from "../../lib/errors.js";
 import { getSupportedImageMimeTypes } from "../../lib/glycin.js";
 import { sortByFilename } from "../../lib/sort.js";
 
@@ -17,12 +16,6 @@ type Sibling = {
   file: Gio.File;
   info: Gio.FileInfo;
 };
-
-export class FolderNotFoundError extends AppError {
-  constructor(options?: ErrorOptions) {
-    super(_("The folder could not be found"), options);
-  }
-}
 
 export class FolderNavigator {
   private _current: Gio.File;
