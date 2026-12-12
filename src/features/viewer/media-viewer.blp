@@ -15,25 +15,12 @@ template $ReelMediaViewer: Overlay {
     }
 
     Adw.ViewStackPage {
-      name: "image";
-      title: _("Image");
+      name: "media";
+      title: _("Media");
       icon-name: "image-x-generic-symbolic";
 
-      child: $ReelImageView image_view {
-        content-fit: contain;
-        hexpand: true;
-        vexpand: true;
-      };
-    }
-
-    Adw.ViewStackPage {
-      name: "video";
-      title: _("Video");
-      icon-name: "video-x-generic-symbolic";
-
-      child: $ReelVideoView video_view {
-        autoplay: true;
-        loop: true;
+      child: Stack media_stack {
+        transition-type: crossfade;
         hexpand: true;
         vexpand: true;
       };
@@ -60,6 +47,19 @@ template $ReelMediaViewer: Overlay {
       };
     }
   };
+
+  [overlay]
+  Revealer loading_revealer {
+    halign: center;
+    valign: center;
+    transition-type: crossfade;
+    reveal-child: false;
+
+    child: Adw.Spinner {
+      width-request: 48;
+      height-request: 48;
+    };
+  }
 
   [overlay]
   Revealer prev_revealer {

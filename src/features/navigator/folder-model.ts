@@ -90,6 +90,12 @@ export class FolderModel {
     this._removeFile(file.get_uri());
   }
 
+  mimeOf(file: Gio.File): string | null {
+    const entry = this._entryFor(file.get_uri());
+
+    return entry ? this._contentType(entry.info) : null;
+  }
+
   subscribe(listener: Listener): () => void {
     this._listeners.add(listener);
 

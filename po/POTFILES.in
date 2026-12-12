@@ -1,6 +1,7 @@
 data/app.desktop.in
 data/app.metainfo.xml.in
 src/components/empty-state.blp
+src/features/viewer/media-viewer.blp
 src/lib/errors.ts
 src/window.blp
 src/window.ts

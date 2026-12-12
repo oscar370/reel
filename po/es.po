@@ -50,3 +50,31 @@ msgstr "No se encontró la carpeta"
 #: src/window.ts:148
 msgid "Could not list the folder"
 msgstr "No se pudo listar la carpeta"
+
+#: src/features/viewer/media-viewer.blp:11
+msgid "Empty"
+msgstr "Vacío"
+
+#: src/features/viewer/media-viewer.blp:19
+msgid "Media"
+msgstr "Contenido"
+
+#: src/features/viewer/media-viewer.blp:31
+msgid "Error"
+msgstr "Error"
+
+#: src/features/viewer/media-viewer.blp:36
+msgid "Could Not Open File"
+msgstr "No se pudo abrir el archivo"
+
+#: src/features/viewer/media-viewer.blp:37
+msgid "The file could not be loaded. It may be unsupported or damaged."
+msgstr "No se pudo cargar el archivo. Puede que no sea compatible o esté dañado."
+
+#: src/features/viewer/media-viewer.blp:75
+msgid "Previous"
+msgstr "Anterior"
+
+#: src/features/viewer/media-viewer.blp:96
+msgid "Next"
+msgstr "Siguiente"

@@ -4,7 +4,7 @@ import { FolderModel } from "./folder-model.js";
 
 export type NavigatorChange =
   | { type: "current"; file: Gio.File }
-  | { type: "renamed"; file: Gio.File }
+  | { type: "renamed"; from: string; file: Gio.File }
   | { type: "empty" };
 
 type NavigatorListener = (change: NavigatorChange) => void;
@@ -53,9 +53,11 @@ export class FolderNavigator {
   currentMime(): string | null {
     if (!this._current) return null;
 
-    const entry = this._model.entryAt(this._model.indexOf(this._current));
+    return this.mimeOf(this._current);
+  }
 
-    return entry?.info.get_content_type() ?? null;
+  mimeOf(file: Gio.File): string | null {
+    return this._model.mimeOf(file);
   }
 
   subscribe(listener: NavigatorListener): () => void {
@@ -146,7 +148,11 @@ export class FolderNavigator {
         if (change.from === this._current?.get_uri()) {
           this._current = change.entry.file;
           this._syncIndex();
-          this._emit({ type: "renamed", file: change.entry.file });
+          this._emit({
+            type: "renamed",
+            from: change.from,
+            file: change.entry.file,
+          });
         } else {
           this._syncIndex();
         }
