@@ -97,12 +97,35 @@ export class FolderNavigator {
     return this._moveBy(-1);
   }
 
+  first(): Gio.File | null {
+    return this._moveTo(0);
+  }
+
+  last(): Gio.File | null {
+    return this._moveTo(this._entries.length - 1);
+  }
+
+  filesAround(file: Gio.File, n: number): Gio.File[] | null {
+    const index = this._entries.findIndex((entry) => entry.file.equal(file));
+    if (index < 0) return null;
+
+    const around = Math.max(0, n);
+
+    return this._entries
+      .slice(Math.max(0, index - around), index + around + 1)
+      .map((entry) => entry.file);
+  }
+
   private _moveBy(offset: number): Gio.File | null {
     const count = this._entries.length;
     if (this._index < 0 || count === 0) return null;
 
-    const index = (this._index + offset + count) % count;
+    return this._moveTo((this._index + offset + count) % count);
+  }
+
+  private _moveTo(index: number): Gio.File | null {
     const entry = this._entries[index];
+    if (!entry) return null;
 
     this._index = index;
     this._current = entry.file;
