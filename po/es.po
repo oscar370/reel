@@ -19,13 +19,13 @@ msgstr ""
 msgid "An unexpected error occurred"
 msgstr "Se ha producido un error inesperado"
 
-#: src/window.ts:45
-msgid "Images"
-msgstr "Imágenes"
+#: src/window.ts:88
+msgid "Images and Videos"
+msgstr "Imágenes y vídeos"
 
-#: src/window.ts:46
-msgid "Videos"
-msgstr "Vídeos"
+#: src/window.ts:92
+msgid "All Files"
+msgstr "Todos los archivos"
 
 #: src/components/empty-state.blp:7
 msgid "No Media Open"
