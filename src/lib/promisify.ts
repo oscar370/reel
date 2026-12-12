@@ -8,6 +8,12 @@ Gio._promisify(
   "open_multiple_finish",
 );
 Gio._promisify(Gly.Loader, "get_mime_types_async", "get_mime_types_finish");
+Gio._promisify(Gly.Loader.prototype, "load_async", "load_finish");
+Gio._promisify(
+  Gly.Image.prototype,
+  "next_frame_async",
+  "next_frame_finish",
+);
 Gio._promisify(
   Gio.File.prototype,
   "load_contents_async",
