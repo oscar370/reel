@@ -13,6 +13,11 @@ export class ReelImageView extends Gtk.Picture implements MediaComponent {
     GObject.registerClass({ GTypeName: "ReelImageView" }, this);
   }
 
+  constructor(params?: Partial<Gtk.Picture.ConstructorProps>) {
+    super(params);
+    this.add_css_class("view");
+  }
+
   get state(): MediaState {
     return this._load.state;
   }
