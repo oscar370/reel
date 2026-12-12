@@ -9,3 +9,13 @@ Gio._promisify(
   "load_contents_async",
   "load_contents_finish",
 );
+Gio._promisify(
+  Gio.File.prototype,
+  "enumerate_children_async",
+  "enumerate_children_finish",
+);
+Gio._promisify(
+  Gio.FileEnumerator.prototype,
+  "next_files_async",
+  "next_files_finish",
+);
