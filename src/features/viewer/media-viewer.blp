@@ -1,0 +1,105 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $ReelMediaViewer: Overlay {
+  child: Adw.ViewStack view_stack {
+    hexpand: true;
+    vexpand: true;
+
+    Adw.ViewStackPage {
+      name: "empty";
+      title: _("Empty");
+      icon-name: "folder-open-symbolic";
+
+      child: $ReelEmptyState empty_view {};
+    }
+
+    Adw.ViewStackPage {
+      name: "image";
+      title: _("Image");
+      icon-name: "image-x-generic-symbolic";
+
+      child: $ReelImageView image_view {
+        content-fit: contain;
+        hexpand: true;
+        vexpand: true;
+      };
+    }
+
+    Adw.ViewStackPage {
+      name: "video";
+      title: _("Video");
+      icon-name: "video-x-generic-symbolic";
+
+      child: $ReelVideoView video_view {
+        autoplay: true;
+        loop: true;
+        hexpand: true;
+        vexpand: true;
+      };
+    }
+
+    Adw.ViewStackPage {
+      name: "error";
+      title: _("Error");
+      icon-name: "dialog-error-symbolic";
+
+      child: Adw.StatusPage error_view {
+        icon-name: "dialog-error-symbolic";
+        title: _("Could Not Open File");
+        description: _("The file could not be loaded. It may be unsupported or damaged.");
+
+        child: Label error_label {
+          wrap: true;
+          justify: center;
+
+          styles [
+            "dim-label",
+          ]
+        };
+      };
+    }
+  };
+
+  [overlay]
+  Revealer prev_revealer {
+    halign: start;
+    valign: center;
+    margin-start: 12;
+    transition-type: slide_right;
+    transition-duration: 200;
+    reveal-child: false;
+
+    child: Button prev_button {
+      icon-name: "go-previous-symbolic";
+      tooltip-text: _("Previous");
+      valign: center;
+
+      styles [
+        "circular",
+        "osd",
+      ]
+    };
+  }
+
+  [overlay]
+  Revealer next_revealer {
+    halign: end;
+    valign: center;
+    margin-end: 12;
+    transition-type: slide_left;
+    transition-duration: 200;
+    reveal-child: false;
+
+    child: Button next_button {
+      icon-name: "go-next-symbolic";
+      tooltip-text: _("Next");
+      valign: center;
+
+      styles [
+        "circular",
+        "osd",
+      ]
+    };
+  }
+}
