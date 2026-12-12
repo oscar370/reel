@@ -42,3 +42,7 @@ msgstr "Abrir archivo…"
 #: src/window.blp:45
 msgid "Drop to open"
 msgstr "Suelta para abrir"
+
+#: src/features/navigator/navigator.ts:23
+msgid "The folder could not be found"
+msgstr "No se encontró la carpeta"
