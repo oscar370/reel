@@ -20,7 +20,8 @@ type Sibling = {
 export class FolderNavigator {
   private _current: Gio.File;
   private _currentInfo: Gio.FileInfo | null = null;
-  private _siblings: Gio.File[] = [];
+  private _entries: Sibling[] = [];
+  private _index = -1;
 
   private constructor(file: Gio.File) {
     this._current = file;
@@ -64,27 +65,50 @@ export class FolderNavigator {
         for (const info of infos) {
           if (info.get_is_hidden()) continue;
 
-          const contentType = info.get_content_type() ?? "";
-          if (!supported.has(contentType) && !contentType.startsWith("video/"))
-            continue;
+          const file = parent.get_child(info.get_name());
 
-          siblings.push({
-            file: parent.get_child(info.get_name()),
-            info,
-          });
+          if (!file.equal(this._current)) {
+            const contentType = info.get_content_type() ?? "";
+            if (!supported.has(contentType) && !contentType.startsWith("video/"))
+              continue;
+          }
+
+          siblings.push({ file, info });
         }
       } while (infos.length > 0);
     } finally {
       enumerator.close(null);
     }
 
-    const sorted = sortByFilename(siblings, (sibling) =>
+    this._entries = sortByFilename(siblings, (sibling) =>
       sibling.info.get_name(),
     );
+    this._index = this._entries.findIndex((sibling) =>
+      sibling.file.equal(this._current),
+    );
+    this._currentInfo = this._entries[this._index]?.info ?? null;
+  }
 
-    this._siblings = sorted.map((sibling) => sibling.file);
-    this._currentInfo =
-      sorted.find((sibling) => sibling.file.equal(this._current))?.info ?? null;
+  next(): Gio.File | null {
+    return this._moveBy(1);
+  }
+
+  previous(): Gio.File | null {
+    return this._moveBy(-1);
+  }
+
+  private _moveBy(offset: number): Gio.File | null {
+    const count = this._entries.length;
+    if (this._index < 0 || count === 0) return null;
+
+    const index = (this._index + offset + count) % count;
+    const entry = this._entries[index];
+
+    this._index = index;
+    this._current = entry.file;
+    this._currentInfo = entry.info;
+
+    return entry.file;
   }
 }
 
