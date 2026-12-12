@@ -20,6 +20,7 @@ export class ReelWindow extends Adw.ApplicationWindow {
   private _cancellable: Gio.Cancellable;
   private _filtersReady: Promise<void>;
   private _navigator: FolderNavigator | null = null;
+  private _openToken = 0;
 
   static {
     GObject.registerClass(
@@ -90,12 +91,23 @@ export class ReelWindow extends Adw.ApplicationWindow {
   }
 
   async handleOpenFile(file: Gio.File) {
+    const token = ++this._openToken;
+
+    this._navigator?.dispose();
+    this._navigator = null;
+
     try {
-      this._navigator = await FolderNavigator.create(file);
+      const navigator = await FolderNavigator.create(file);
+
+      if (token !== this._openToken) {
+        navigator.dispose();
+        return;
+      }
+
+      this._navigator = navigator;
       console.log(file.get_path());
     } catch (error) {
-      this._navigator = null;
-      notifyError(error, this);
+      if (token === this._openToken) notifyError(error, this);
     }
   }
 
