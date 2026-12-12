@@ -1,5 +1,6 @@
 import { gettext as _ } from "gettext";
 import Adw from "gi://Adw?version=1";
+import Gdk from "gi://Gdk?version=4.0";
 import Gio from "gi://Gio";
 import GObject from "gi://GObject";
 import Gtk from "gi://Gtk?version=4.0";
@@ -11,6 +12,8 @@ import template from "./window.blp";
 export class ReelWindow extends Adw.ApplicationWindow {
   declare private _header_open_button: Gtk.Button;
   declare private _toast_overlay: Adw.ToastOverlay;
+  declare private _drop_target: Gtk.DropTarget;
+  declare private _drop_revealer: Gtk.Revealer;
   private _fileDialog: Gtk.FileDialog;
   private _filters: Gio.ListStore;
   private _cancellable: Gio.Cancellable;
@@ -21,7 +24,12 @@ export class ReelWindow extends Adw.ApplicationWindow {
       {
         GTypeName: "ReelWindow",
         Template: new TextEncoder().encode(template),
-        InternalChildren: ["header_open_button", "toast_overlay"],
+        InternalChildren: [
+          "header_open_button",
+          "toast_overlay",
+          "drop_target",
+          "drop_revealer",
+        ],
       },
       this,
     );
@@ -39,6 +47,20 @@ export class ReelWindow extends Adw.ApplicationWindow {
     this._header_open_button.connect("clicked", () =>
       this._handleFileDialogOpen(),
     );
+
+    this._drop_target.set_gtypes([Gdk.FileList.$gtype]);
+
+    this._drop_target.connect("notify::current-drop", () => {
+      this._drop_revealer.reveal_child = this._drop_target.current_drop !== null;
+    });
+
+    this._drop_target.connect("drop", (_target, value) => {
+      const files = (value as Gdk.FileList | null)?.get_files() ?? [];
+
+      for (const file of files) this.handleOpenFile(file);
+
+      return files.length > 0;
+    });
   }
 
   private async _setupFilters(): Promise<void> {
