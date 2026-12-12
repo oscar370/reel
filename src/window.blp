@@ -29,7 +29,28 @@ template $ReelWindow: Adw.ApplicationWindow {
     }
 
     content: Adw.ToastOverlay toast_overlay {
-      child: $ReelMediaViewer viewer {};
+      child: Gtk.Overlay {
+        child: $ReelMediaViewer viewer {};
+
+        [overlay]
+        Gtk.Revealer drop_revealer {
+          can-target: false;
+          transition-type: crossfade;
+
+          child: Adw.Bin {
+            styles ["background"]
+
+            child: Adw.StatusPage {
+              icon-name: "document-open-symbolic";
+              title: _("Drop to open");
+            };
+          };
+        }
+
+        Gtk.DropTarget drop_target {
+          actions: copy;
+        }
+      };
     };
   };
 }
