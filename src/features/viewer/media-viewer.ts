@@ -60,6 +60,16 @@ export class ReelMediaViewer extends Gtk.Overlay {
 
     this._prev_button.connect("clicked", () => this._navigator?.previous());
     this._next_button.connect("clicked", () => this._navigator?.next());
+
+    const back = new Gtk.GestureClick();
+    back.set_button(8);
+    back.connect("pressed", () => this._navigator?.previous());
+    this.add_controller(back);
+
+    const forward = new Gtk.GestureClick();
+    forward.set_button(9);
+    forward.connect("pressed", () => this._navigator?.next());
+    this.add_controller(forward);
   }
 
   setNavigator(navigator: FolderNavigator | null): void {

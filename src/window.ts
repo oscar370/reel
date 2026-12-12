@@ -55,6 +55,20 @@ export class ReelWindow extends Adw.ApplicationWindow {
     this.add_action(openAction);
     this.get_application()?.set_accels_for_action("win.open", ["<Primary>o"]);
 
+    const navigation: Array<[string, string[], () => void]> = [
+      ["next", ["Right"], () => { this._navigator?.next(); }],
+      ["previous", ["Left"], () => { this._navigator?.previous(); }],
+      ["first", ["Home"], () => { this._navigator?.first(); }],
+      ["last", ["End"], () => { this._navigator?.last(); }],
+    ];
+
+    for (const [name, accels, activate] of navigation) {
+      const action = Gio.SimpleAction.new(name, null);
+      action.connect("activate", () => activate());
+      this.add_action(action);
+      this.get_application()?.set_accels_for_action(`win.${name}`, accels);
+    }
+
     this.connect("close-request", () => {
       this._navigator?.dispose();
       this._navigator = null;
