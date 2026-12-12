@@ -2,11 +2,19 @@ import Gio from "gi://Gio";
 import type { FileChange } from "./folder-model.js";
 import { FolderModel } from "./folder-model.js";
 
+export type NavigatorChange =
+  | { type: "current"; file: Gio.File }
+  | { type: "renamed"; file: Gio.File }
+  | { type: "empty" };
+
+type NavigatorListener = (change: NavigatorChange) => void;
+
 export class FolderNavigator {
   private _model: FolderModel;
   private _current: Gio.File | null;
   private _index: number;
   private _unsubscribe: () => void;
+  private _listeners = new Set<NavigatorListener>();
 
   private constructor(model: FolderModel, file: Gio.File) {
     this._model = model;
@@ -21,8 +29,28 @@ export class FolderNavigator {
     return new FolderNavigator(model, file);
   }
 
+  get count(): number {
+    return this._model.count;
+  }
+
   current(): Gio.File | null {
     return this._current;
+  }
+
+  currentMime(): string | null {
+    if (!this._current) return null;
+
+    const entry = this._model.entryAt(this._model.indexOf(this._current));
+
+    return entry?.info.get_content_type() ?? null;
+  }
+
+  subscribe(listener: NavigatorListener): () => void {
+    this._listeners.add(listener);
+
+    return () => {
+      this._listeners.delete(listener);
+    };
   }
 
   next(): Gio.File | null {
@@ -53,6 +81,7 @@ export class FolderNavigator {
 
   dispose(): void {
     this._unsubscribe();
+    this._listeners.clear();
     this._model.dispose();
   }
 
@@ -64,16 +93,23 @@ export class FolderNavigator {
   }
 
   private _moveTo(index: number): Gio.File | null {
+    const previousUri = this._current?.get_uri() ?? null;
     const entry = this._model.entryAt(index);
+
     if (!entry) {
       this._current = null;
       this._index = -1;
+
+      if (previousUri !== null) this._emit({ type: "empty" });
 
       return null;
     }
 
     this._current = entry.file;
     this._index = index;
+
+    if (previousUri !== entry.file.get_uri())
+      this._emit({ type: "current", file: entry.file });
 
     return entry.file;
   }
@@ -90,14 +126,28 @@ export class FolderNavigator {
         break;
 
       case "moved":
-        if (change.from === this._current?.get_uri())
+        if (change.from === this._current?.get_uri()) {
           this._current = change.entry.file;
-        this._syncIndex();
+          this._syncIndex();
+          this._emit({ type: "renamed", file: change.entry.file });
+        } else {
+          this._syncIndex();
+        }
         break;
     }
   }
 
   private _syncIndex(): void {
     this._index = this._current ? this._model.indexOf(this._current) : -1;
+  }
+
+  private _emit(change: NavigatorChange): void {
+    for (const listener of this._listeners) {
+      try {
+        listener(change);
+      } catch (error) {
+        console.error(error);
+      }
+    }
   }
 }
