@@ -1,13 +1,18 @@
 import Gio from "gi://Gio";
+import type { FileChange } from "./folder-model.js";
 import { FolderModel } from "./folder-model.js";
 
 export class FolderNavigator {
   private _model: FolderModel;
+  private _current: Gio.File | null;
   private _index: number;
+  private _unsubscribe: () => void;
 
   private constructor(model: FolderModel, file: Gio.File) {
     this._model = model;
+    this._current = file;
     this._index = model.indexOf(file);
+    this._unsubscribe = model.subscribe((change) => this._onChange(change));
   }
 
   static async create(file: Gio.File): Promise<FolderNavigator> {
@@ -16,12 +21,22 @@ export class FolderNavigator {
     return new FolderNavigator(model, file);
   }
 
+  current(): Gio.File | null {
+    return this._current;
+  }
+
   next(): Gio.File | null {
     return this._moveBy(1);
   }
 
   previous(): Gio.File | null {
     return this._moveBy(-1);
+  }
+
+  previousClamped(): Gio.File | null {
+    if (this._index < 0) return null;
+
+    return this._moveTo(Math.max(0, this._index - 1));
   }
 
   first(): Gio.File | null {
@@ -36,6 +51,11 @@ export class FolderNavigator {
     return this._model.around(file, n);
   }
 
+  dispose(): void {
+    this._unsubscribe();
+    this._model.dispose();
+  }
+
   private _moveBy(offset: number): Gio.File | null {
     const count = this._model.count;
     if (this._index < 0 || count === 0) return null;
@@ -45,10 +65,39 @@ export class FolderNavigator {
 
   private _moveTo(index: number): Gio.File | null {
     const entry = this._model.entryAt(index);
-    if (!entry) return null;
+    if (!entry) {
+      this._current = null;
+      this._index = -1;
 
+      return null;
+    }
+
+    this._current = entry.file;
     this._index = index;
 
     return entry.file;
+  }
+
+  private _onChange(change: FileChange): void {
+    switch (change.type) {
+      case "added":
+        this._syncIndex();
+        break;
+
+      case "removed":
+        if (change.uri === this._current?.get_uri()) this.previousClamped();
+        else this._syncIndex();
+        break;
+
+      case "moved":
+        if (change.from === this._current?.get_uri())
+          this._current = change.entry.file;
+        this._syncIndex();
+        break;
+    }
+  }
+
+  private _syncIndex(): void {
+    this._index = this._current ? this._model.indexOf(this._current) : -1;
   }
 }
