@@ -30,6 +30,7 @@ export class FolderModel {
   private _supported = new Set<string>();
   // Keep the monitor alive for the lifetime of the model.
   private _monitor: Gio.FileMonitor | null = null;
+  private _monitorHandler: number | null = null;
   private _listeners = new Set<Listener>();
 
   private constructor() {}
@@ -128,9 +129,24 @@ export class FolderModel {
       return;
     }
 
-    this._monitor.connect("changed", (_monitor, file, other, event) => {
-      this._onChanged(file, other, event);
-    });
+    this._monitorHandler = this._monitor.connect(
+      "changed",
+      (_monitor, file, other, event) => {
+        this._onChanged(file, other, event);
+      },
+    );
+  }
+
+  dispose(): void {
+    if (this._monitor) {
+      if (this._monitorHandler !== null)
+        this._monitor.disconnect(this._monitorHandler);
+      this._monitor.cancel();
+      this._monitor = null;
+      this._monitorHandler = null;
+    }
+
+    this._listeners.clear();
   }
 
   private _onChanged(
