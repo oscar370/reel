@@ -4,6 +4,7 @@ import Gdk from "gi://Gdk?version=4.0";
 import Gio from "gi://Gio";
 import GObject from "gi://GObject";
 import Gtk from "gi://Gtk?version=4.0";
+import { FolderNavigator } from "./features/navigator/navigator.js";
 import "./features/viewer/media-viewer.js";
 import { notifyError } from "./lib/errors.js";
 import { getSupportedImageMimeTypes } from "./lib/glycin.js";
@@ -18,6 +19,7 @@ export class ReelWindow extends Adw.ApplicationWindow {
   private _filters: Gio.ListStore;
   private _cancellable: Gio.Cancellable;
   private _filtersReady: Promise<void>;
+  private _navigator: FolderNavigator | null = null;
 
   static {
     GObject.registerClass(
@@ -81,14 +83,20 @@ export class ReelWindow extends Adw.ApplicationWindow {
     try {
       await this._filtersReady;
       const file = await this._fileDialog.open(this, null);
-      if (file) console.log(file.get_path());
+      if (file) await this.handleOpenFile(file);
     } catch (error) {
       notifyError(error, this);
     }
   }
 
-  handleOpenFile(file: Gio.File) {
-    console.log(file.get_path());
+  async handleOpenFile(file: Gio.File) {
+    try {
+      this._navigator = await FolderNavigator.create(file);
+      console.log(file.get_path());
+    } catch (error) {
+      this._navigator = null;
+      notifyError(error, this);
+    }
   }
 
   showToast(title: string) {
