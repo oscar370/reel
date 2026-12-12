@@ -19,6 +19,7 @@
     gtk4
     libadwaita
     libglycin
+    libglycin-gtk4
     gst_all_1.gstreamer
     pkg-config
     gobject-introspection
