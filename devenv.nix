@@ -31,6 +31,7 @@
     desktop-file-utils
     blueprint-compiler
     adwaita-icon-theme
+    shared-mime-info
     bubblewrap
     gjs
   ];
@@ -57,6 +58,10 @@
 
     # GApplication is single-instance: replace the previous development app.
     pkill -f "$DEVENV_ROOT/build/install/share/io.github.oscar370.Reel/main.js" 2>/dev/null || true
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+      pgrep -f "$DEVENV_ROOT/build/install/share/io.github.oscar370.Reel/main.js" >/dev/null 2>&1 || break
+      sleep 0.1
+    done
 
     exec build/install/bin/io.github.oscar370.Reel "$@"
   '';
