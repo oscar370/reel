@@ -19,11 +19,14 @@ export type FileEntry = {
 
 export class FolderModel {
   private _entries: FileEntry[] = [];
+  private _pinned = new Set<string>();
+  private _supported = new Set<string>();
 
   private constructor() {}
 
   static async create(file: Gio.File): Promise<FolderModel> {
     const model = new FolderModel();
+    model._pinned.add(file.get_uri());
     await model._load(file);
 
     return model;
@@ -52,8 +55,8 @@ export class FolderModel {
       .map((entry) => entry.file);
   }
 
-  private async _load(current: Gio.File): Promise<void> {
-    const parent = current.get_parent();
+  private async _load(file: Gio.File): Promise<void> {
+    const parent = file.get_parent();
     if (!parent) throw new FolderNotFoundError();
 
     let enumerator: Gio.FileEnumerator;
@@ -69,7 +72,7 @@ export class FolderModel {
       throw error;
     }
 
-    const supported = new Set(await getSupportedImageMimeTypes());
+    this._supported = new Set(await getSupportedImageMimeTypes());
     const siblings: FileEntry[] = [];
 
     try {
@@ -82,16 +85,8 @@ export class FolderModel {
         );
 
         for (const info of infos) {
-          if (info.get_is_hidden()) continue;
-
           const file = parent.get_child(info.get_name());
-
-          // The opened file is always kept, even when its type is unsupported.
-          if (!file.equal(current)) {
-            const contentType = info.get_content_type() ?? "";
-            if (!supported.has(contentType) && !contentType.startsWith("video/"))
-              continue;
-          }
+          if (!this._isListed(file, info)) continue;
 
           siblings.push({ file, info });
         }
@@ -101,6 +96,15 @@ export class FolderModel {
     }
 
     this._entries = sortByFilename(siblings, (entry) => entry.info.get_name());
+  }
+
+  private _isListed(file: Gio.File, info: Gio.FileInfo): boolean {
+    if (this._pinned.has(file.get_uri())) return true;
+    if (info.get_is_hidden()) return false;
+
+    const contentType = info.get_content_type() ?? "";
+
+    return this._supported.has(contentType) || contentType.startsWith("video/");
   }
 }
 
