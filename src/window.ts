@@ -6,6 +6,7 @@ import GObject from "gi://GObject";
 import Gtk from "gi://Gtk?version=4.0";
 import { FolderNavigator } from "./features/navigator/navigator.js";
 import "./features/viewer/media-viewer.js";
+import type { ReelMediaViewer } from "./features/viewer/media-viewer.js";
 import { notifyError } from "./lib/errors.js";
 import { getSupportedImageMimeTypes } from "./lib/glycin.js";
 import template from "./window.blp";
@@ -15,6 +16,8 @@ export class ReelWindow extends Adw.ApplicationWindow {
   declare private _toast_overlay: Adw.ToastOverlay;
   declare private _drop_target: Gtk.DropTarget;
   declare private _drop_revealer: Gtk.Revealer;
+  declare private _viewer: ReelMediaViewer;
+  declare private _file_title: Adw.WindowTitle;
   private _fileDialog: Gtk.FileDialog;
   private _filters: Gio.ListStore;
   private _cancellable: Gio.Cancellable;
@@ -32,6 +35,8 @@ export class ReelWindow extends Adw.ApplicationWindow {
           "toast_overlay",
           "drop_target",
           "drop_revealer",
+          "viewer",
+          "file_title",
         ],
       },
       this,
@@ -95,6 +100,8 @@ export class ReelWindow extends Adw.ApplicationWindow {
 
     this._navigator?.dispose();
     this._navigator = null;
+    this._viewer.setNavigator(null);
+    this._updateTitle(null);
 
     try {
       const navigator = await FolderNavigator.create(file);
@@ -105,10 +112,21 @@ export class ReelWindow extends Adw.ApplicationWindow {
       }
 
       this._navigator = navigator;
-      console.log(file.get_path());
+      this._viewer.setNavigator(navigator);
+      this._updateTitle(navigator.current());
+
+      navigator.subscribe((change) => {
+        this._updateTitle(change.type === "empty" ? null : change.file);
+      });
     } catch (error) {
-      if (token === this._openToken) notifyError(error, this);
+      if (token !== this._openToken) return;
+
+      this._viewer.showError(error);
     }
+  }
+
+  private _updateTitle(file: Gio.File | null) {
+    this._file_title.title = file?.get_basename() ?? _("Reel");
   }
 
   showToast(title: string) {
