@@ -8,12 +8,23 @@ import { isCancellation } from "../../lib/errors.js";
 import type { MediaComponent, MediaState } from "./media-component.js";
 import { MediaLoad } from "./media-component.js";
 
+type ImageFrame = {
+  texture: Gdk.Texture;
+  delay: number;
+};
+
+type DecodedImage = ImageFrame & {
+  image: Gly.Image;
+};
+
 export class ReelImageView extends Gtk.Picture implements MediaComponent {
   private _load = new MediaLoad();
   private _file: Gio.File | null = null;
   private _monitor: Gio.FileMonitor | null = null;
   private _monitorHandler: number | null = null;
   private _reloadCancellable: Gio.Cancellable | null = null;
+  private _image: Gly.Image | null = null;
+  private _currentFrame: ImageFrame | null = null;
 
   static {
     GObject.registerClass({ GTypeName: "ReelImageView" }, this);
@@ -32,11 +43,11 @@ export class ReelImageView extends Gtk.Picture implements MediaComponent {
     this._cancelReload();
 
     return this._load.run(async (cancellable) => {
-      const texture = await this._decode(file, cancellable);
+      const decoded = await this._decode(file, cancellable);
 
       if (cancellable.is_cancelled()) return;
 
-      this.set_paintable(texture);
+      this._applyDecoded(decoded);
       this._watch(file);
     });
   }
@@ -45,18 +56,30 @@ export class ReelImageView extends Gtk.Picture implements MediaComponent {
     this._load.cancel();
     this._cancelReload();
     this._unwatch();
+    this._image = null;
+    this._currentFrame = null;
     this.set_paintable(null);
   }
 
   private async _decode(
     file: Gio.File,
     cancellable: Gio.Cancellable,
-  ): Promise<Gdk.Texture> {
+  ): Promise<DecodedImage> {
     const loader = Gly.Loader.new(file);
     const image = await loader.load_async(cancellable);
     const frame = await image.next_frame_async(cancellable);
 
-    return GlyGtk4.frame_get_texture(frame);
+    return {
+      image,
+      texture: GlyGtk4.frame_get_texture(frame),
+      delay: frame.get_delay(),
+    };
+  }
+
+  private _applyDecoded({ image, texture, delay }: DecodedImage): void {
+    this._image = delay > 0 ? image : null;
+    this._currentFrame = { texture, delay };
+    this.set_paintable(texture);
   }
 
   private _watch(file: Gio.File): void {
@@ -115,11 +138,11 @@ export class ReelImageView extends Gtk.Picture implements MediaComponent {
     this._reloadCancellable = cancellable;
 
     try {
-      const texture = await this._decode(file, cancellable);
+      const decoded = await this._decode(file, cancellable);
 
       if (cancellable.is_cancelled()) return;
 
-      this.set_paintable(texture);
+      this._applyDecoded(decoded);
     } catch (error) {
       if (cancellable.is_cancelled() || isCancellation(error)) return;
 
