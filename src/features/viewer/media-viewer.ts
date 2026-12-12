@@ -80,6 +80,15 @@ export class ReelMediaViewer extends Gtk.Overlay {
 
     this._updateControls();
 
+    void navigator?.ready.then(
+      () => {
+        if (this._navigator !== navigator) return;
+
+        this._updateControls();
+      },
+      () => {},
+    );
+
     const file = navigator?.current() ?? null;
     if (file) void this._update(file);
     else this._showEmpty();
