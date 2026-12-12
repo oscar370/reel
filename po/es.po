@@ -38,3 +38,7 @@ msgstr "Abre una imagen o un vídeo para empezar."
 #: src/components/empty-state.blp:11 src/window.blp:15
 msgid "Open File…"
 msgstr "Abrir archivo…"
+
+#: src/window.blp:45
+msgid "Drop to open"
+msgstr "Suelta para abrir"
