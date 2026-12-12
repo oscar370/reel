@@ -21,12 +21,25 @@ export class FolderNavigator {
     this._current = file;
     this._index = model.indexOf(file);
     this._unsubscribe = model.subscribe((change) => this._onChange(change));
+
+    void model.ready.then(
+      () => this._syncIndex(),
+      () => {},
+    );
   }
 
   static async create(file: Gio.File): Promise<FolderNavigator> {
     const model = await FolderModel.create(file);
 
     return new FolderNavigator(model, file);
+  }
+
+  get ready(): Promise<void> {
+    return this._model.ready;
+  }
+
+  get warning(): Error | null {
+    return this._model.warning;
   }
 
   get count(): number {
@@ -77,6 +90,10 @@ export class FolderNavigator {
 
   filesAround(file: Gio.File, n: number): Gio.File[] | null {
     return this._model.around(file, n);
+  }
+
+  remove(file: Gio.File): void {
+    this._model.remove(file);
   }
 
   dispose(): void {

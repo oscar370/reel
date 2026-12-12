@@ -140,6 +140,19 @@ export class ReelWindow extends Adw.ApplicationWindow {
       navigator.subscribe((change) => {
         this._updateTitle(change.type === "empty" ? null : change.file);
       });
+
+      void navigator.ready.then(
+        () => {
+          if (token !== this._openToken) return;
+
+          if (navigator.warning) this.showToast(_("Could not list the folder"));
+        },
+        (error) => {
+          if (token !== this._openToken) return;
+
+          this._viewer.showError(error);
+        },
+      );
     } catch (error) {
       if (token !== this._openToken) return;
 

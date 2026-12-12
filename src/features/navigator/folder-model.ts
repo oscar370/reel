@@ -6,7 +6,9 @@ import { sortByFilename } from "../../lib/sort.js";
 
 const ATTRIBUTES = [
   Gio.FILE_ATTRIBUTE_STANDARD_NAME,
+  Gio.FILE_ATTRIBUTE_STANDARD_DISPLAY_NAME,
   Gio.FILE_ATTRIBUTE_STANDARD_CONTENT_TYPE,
+  Gio.FILE_ATTRIBUTE_STANDARD_FAST_CONTENT_TYPE,
   Gio.FILE_ATTRIBUTE_STANDARD_IS_HIDDEN,
 ].join(",");
 
@@ -28,19 +30,37 @@ export class FolderModel {
   private _entries: FileEntry[] = [];
   private _pinned = new Set<string>();
   private _supported = new Set<string>();
-  // Keep the monitor alive for the lifetime of the model.
   private _monitor: Gio.FileMonitor | null = null;
   private _monitorHandler: number | null = null;
   private _listeners = new Set<Listener>();
+  private _ready!: Promise<void>;
+  private _warning: Error | null = null;
+  private _disposed = false;
 
   private constructor() {}
 
   static async create(file: Gio.File): Promise<FolderModel> {
     const model = new FolderModel();
     model._pinned.add(file.get_uri());
-    await model._load(file);
+
+    const info = file.query_info(
+      ATTRIBUTES,
+      Gio.FileQueryInfoFlags.NONE,
+      null,
+    );
+    model._entries = [{ file, info }];
+
+    model._ready = model._load(file);
 
     return model;
+  }
+
+  get ready(): Promise<void> {
+    return this._ready;
+  }
+
+  get warning(): Error | null {
+    return this._warning;
   }
 
   get count(): number {
@@ -66,6 +86,10 @@ export class FolderModel {
       .map((entry) => entry.file);
   }
 
+  remove(file: Gio.File): void {
+    this._removeFile(file.get_uri());
+  }
+
   subscribe(listener: Listener): () => void {
     this._listeners.add(listener);
 
@@ -74,48 +98,74 @@ export class FolderModel {
     };
   }
 
+  dispose(): void {
+    this._disposed = true;
+
+    if (this._monitor) {
+      if (this._monitorHandler !== null)
+        this._monitor.disconnect(this._monitorHandler);
+      this._monitor.cancel();
+      this._monitor = null;
+      this._monitorHandler = null;
+    }
+
+    this._listeners.clear();
+  }
+
   private async _load(file: Gio.File): Promise<void> {
     const parent = file.get_parent();
     if (!parent) throw new FolderNotFoundError();
 
-    let enumerator: Gio.FileEnumerator;
     try {
-      enumerator = await parent.enumerate_children_async(
+      this._supported = new Set(await getSupportedImageMimeTypes());
+    } catch (error) {
+      this._setWarning(error);
+    }
+
+    const pinned = this._entries[0];
+    const siblings: FileEntry[] = [];
+
+    try {
+      const enumerator = await parent.enumerate_children_async(
         ATTRIBUTES,
         Gio.FileQueryInfoFlags.NONE,
         GLib.PRIORITY_LOW,
         null,
       );
+
+      try {
+        let infos: Gio.FileInfo[];
+        do {
+          infos = await enumerator.next_files_async(
+            BATCH_SIZE,
+            GLib.PRIORITY_LOW,
+            null,
+          );
+
+          for (const info of infos) {
+            const child = parent.get_child(info.get_name());
+            if (!this._isListed(child, info)) continue;
+
+            siblings.push({ file: child, info });
+          }
+        } while (infos.length > 0);
+      } finally {
+        enumerator.close(null);
+      }
     } catch (error) {
       if (isNotFound(error)) throw new FolderNotFoundError({ cause: error });
-      throw error;
+
+      this._setWarning(error);
     }
 
-    this._supported = new Set(await getSupportedImageMimeTypes());
-    const siblings: FileEntry[] = [];
+    if (!siblings.some((entry) => entry.file.equal(pinned.file)))
+      siblings.push(pinned);
 
-    try {
-      let infos: Gio.FileInfo[];
-      do {
-        infos = await enumerator.next_files_async(
-          BATCH_SIZE,
-          GLib.PRIORITY_LOW,
-          null,
-        );
+    this._entries = sortByFilename(siblings, (entry) =>
+      displayName(entry.info),
+    );
 
-        for (const info of infos) {
-          const file = parent.get_child(info.get_name());
-          if (!this._isListed(file, info)) continue;
-
-          siblings.push({ file, info });
-        }
-      } while (infos.length > 0);
-    } finally {
-      enumerator.close(null);
-    }
-
-    this._entries = sortByFilename(siblings, (entry) => entry.info.get_name());
-    this._watch(parent);
+    if (!this._disposed) this._watch(parent);
   }
 
   private _watch(directory: Gio.File): void {
@@ -135,18 +185,6 @@ export class FolderModel {
         this._onChanged(file, other, event);
       },
     );
-  }
-
-  dispose(): void {
-    if (this._monitor) {
-      if (this._monitorHandler !== null)
-        this._monitor.disconnect(this._monitorHandler);
-      this._monitor.cancel();
-      this._monitor = null;
-      this._monitorHandler = null;
-    }
-
-    this._listeners.clear();
   }
 
   private _onChanged(
@@ -217,9 +255,8 @@ export class FolderModel {
 
     const entry: FileEntry = { file, info };
     this._entries.push(entry);
-    this._entries = sortByFilename(
-      this._entries,
-      (sibling) => sibling.info.get_name(),
+    this._entries = sortByFilename(this._entries, (sibling) =>
+      displayName(sibling.info),
     );
 
     return entry;
@@ -246,9 +283,19 @@ export class FolderModel {
     if (this._pinned.has(file.get_uri())) return true;
     if (info.get_is_hidden()) return false;
 
-    const contentType = info.get_content_type() ?? "";
+    const contentType = this._contentType(info);
 
     return this._supported.has(contentType) || contentType.startsWith("video/");
+  }
+
+  private _contentType(info: Gio.FileInfo): string {
+    const full = info.get_content_type();
+    if (full) return full;
+
+    return (
+      info.get_attribute_string(Gio.FILE_ATTRIBUTE_STANDARD_FAST_CONTENT_TYPE) ??
+      ""
+    );
   }
 
   private _queryInfo(file: Gio.File): Gio.FileInfo | null {
@@ -263,6 +310,14 @@ export class FolderModel {
     }
   }
 
+  private _setWarning(error: unknown): void {
+    if (this._warning) return;
+
+    this._warning =
+      error instanceof Error ? error : new Error(String(error));
+    console.error(this._warning);
+  }
+
   private _emit(change: FileChange): void {
     for (const listener of this._listeners) {
       try {
@@ -272,6 +327,10 @@ export class FolderModel {
       }
     }
   }
+}
+
+function displayName(info: Gio.FileInfo): string {
+  return info.get_display_name() || info.get_name();
 }
 
 function isNotFound(error: unknown): boolean {

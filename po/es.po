@@ -46,3 +46,7 @@ msgstr "Suelta para abrir"
 #: src/lib/errors.ts:21
 msgid "The folder could not be found"
 msgstr "No se encontró la carpeta"
+
+#: src/window.ts:148
+msgid "Could not list the folder"
+msgstr "No se pudo listar la carpeta"
